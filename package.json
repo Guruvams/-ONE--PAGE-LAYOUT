@@ -1,0 +1,19 @@
+{
+  "name": "cabservices-app",
+  "version": "1.0.0",
+  "description": "A full-featured cab booking and management service",
+  "type": "module",
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio"
+  },
+  "dependencies": {
+    "@netlify/database": "^1.0.0",
+    "@netlify/functions": "^3.0.0",
+    "drizzle-orm": "beta"
+  },
+  "devDependencies": {
+    "drizzle-kit": "beta",
+    "typescript": "^5.4.5"
+  }
+}

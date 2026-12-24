@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CabServices — Book a Ride</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black: #0a0a0a;
+      --surface: #111111;
+      --card: #1a1a1a;
+      --border: #2a2a2a;
+      --accent: #f5c518;
+      --accent-dim: rgba(245, 197, 24, 0.12);
+      --text: #f0f0f0;
+      --muted: #888;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--black);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      height: 64px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: rgba(10,10,10,0.9);
+      backdrop-filter: blur(12px);
+      z-index: 100;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .nav-logo span { color: var(--accent); }
+
+    .nav-links {
+      display: flex;
+      gap: 1.5rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover, .nav-links a.active { color: var(--text); }
+
+    .hero {
+      padding: 5rem 2rem 4rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(245,197,24,0.07) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 14px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(245,197,24,0.25);
+      border-radius: 100px;
+      font-size: 0.75rem;
+      color: var(--accent);
+      margin-bottom: 1.5rem;
+      font-weight: 500;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero h1 em { font-style: normal; color: var(--accent); }
+
+    .hero p {
+      font-size: 1.125rem;
+      color: var(--muted);
+      max-width: 480px;
+      margin: 0 auto 3rem;
+      line-height: 1.7;
+    }
+
+    .booking-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      max-width: 680px;
+      margin: 0 auto;
+      text-align: left;
+      position: relative;
+      z-index: 1;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    .booking-card h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      color: var(--text);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    input, select, textarea {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 0.95rem;
+      padding: 0.75rem 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    select option { background: #222; }
+
+    .vehicle-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+
+    .vehicle-option {
+      position: relative;
+    }
+
+    .vehicle-option input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .vehicle-option label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 1rem 0.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .vehicle-option label .icon { font-size: 1.75rem; }
+    .vehicle-option label .price { font-size: 0.75rem; color: var(--accent); font-weight: 600; }
+
+    .vehicle-option input:checked + label {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+      color: var(--text);
+    }
+
+    .vehicle-option label:hover {
+      border-color: rgba(245,197,24,0.4);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0.875rem 1.75rem;
+      border-radius: var(--radius);
+      border: none;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-family: inherit;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--black);
+      width: 100%;
+      margin-top: 1.25rem;
+    }
+
+    .btn-primary:hover { background: #e8b800; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    .features {
+      padding: 5rem 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-title {
+      font-size: clamp(1.75rem, 3vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 3rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .feature-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      transition: border-color 0.2s;
+    }
+
+    .feature-card:hover { border-color: rgba(245,197,24,0.3); }
+
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--accent-dim);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .feature-card h3 { font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .feature-card p { font-size: 0.875rem; color: var(--muted); line-height: 1.6; }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      font-size: 0.9rem;
+      z-index: 1000;
+      transform: translateY(120%);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      max-width: 360px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    .toast.show { transform: translateY(0); }
+    .toast.success { border-color: var(--success); }
+    .toast.error { border-color: var(--danger); }
+
+    .toast-title { font-weight: 600; margin-bottom: 4px; }
+    .toast-msg { color: var(--muted); font-size: 0.825rem; }
+
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(0,0,0,0.3);
+      border-top-color: var(--black);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .fare-estimate {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      margin-top: 1rem;
+      display: none;
+    }
+
+    .fare-estimate.visible { display: block; }
+
+    .fare-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.875rem;
+      color: var(--muted);
+      padding: 0.25rem 0;
+    }
+
+    .fare-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      padding-top: 0.5rem;
+      margin-top: 0.5rem;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .vehicle-grid { grid-template-columns: repeat(3, 1fr); }
+      nav .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-logo">
+    <span>🚕</span> Cab<span>Services</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="/" class="active">Book a Ride</a></li>
+    <li><a href="/bookings.html">My Bookings</a></li>
+    <li><a href="/dashboard.html">Dashboard</a></li>
+    <li><a href="/drivers.html">Drivers</a></li>
+  </ul>
+</nav>
+
+<section class="hero">
+  <div class="hero-badge">⚡ Fast &amp; Reliable</div>
+  <h1>Your ride,<br><em>on demand.</em></h1>
+  <p>Book a cab in seconds. Professional drivers, transparent pricing, real-time tracking.</p>
+
+  <div class="booking-card">
+    <h2>Book Your Ride</h2>
+    <form id="bookingForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Your Name</label>
+          <input type="text" name="customerName" placeholder="John Doe" required />
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" name="customerPhone" placeholder="+1 234 567 8900" required />
+        </div>
+        <div class="form-group full">
+          <label>Email Address</label>
+          <input type="email" name="customerEmail" placeholder="john@example.com" />
+        </div>
+        <div class="form-group full">
+          <label>Pickup Location</label>
+          <input type="text" name="pickupLocation" placeholder="e.g. 123 Main St, Downtown" required />
+        </div>
+        <div class="form-group full">
+          <label>Drop Location</label>
+          <input type="text" name="dropLocation" placeholder="e.g. Airport Terminal 2" required />
+        </div>
+        <div class="form-group full">
+          <label>Pickup Date &amp; Time</label>
+          <input type="datetime-local" name="pickupTime" required />
+        </div>
+        <div class="form-group full">
+          <label>Choose Vehicle Type</label>
+          <div class="vehicle-grid">
+            <div class="vehicle-option">
+              <input type="radio" name="vehicleType" id="hatchback" value="hatchback" />
+              <label for="hatchback">
+                <span class="icon">🚗</span>
+                Hatchback
+                <span class="price">~$8/km</span>
+              </label>
+            </div>
+            <div class="vehicle-option">
+              <input type="radio" name="vehicleType" id="sedan" value="sedan" checked />
+              <label for="sedan">
+                <span class="icon">🚕</span>
+                Sedan
+                <span class="price">~$12/km</span>
+              </label>
+            </div>
+            <div class="vehicle-option">
+              <input type="radio" name="vehicleType" id="suv" value="suv" />
+              <label for="suv">
+                <span class="icon">🚙</span>
+                SUV
+                <span class="price">~$18/km</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>Additional Notes (optional)</label>
+          <input type="text" name="notes" placeholder="e.g. Need child seat, extra luggage..." />
+        </div>
+      </div>
+
+      <div class="fare-estimate" id="fareEstimate">
+        <div class="fare-row"><span>Base fare</span><span id="baseFare">—</span></div>
+        <div class="fare-row"><span>Distance</span><span id="distVal">—</span></div>
+        <div class="fare-total"><span>Estimated Total</span><span id="totalFare">—</span></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" id="submitBtn">
+        Confirm Booking
+      </button>
+    </form>
+  </div>
+</section>
+
+<section class="features">
+  <div class="section-label">Why CabServices</div>
+  <h2 class="section-title">The smarter way to get around</h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <h3>Instant Booking</h3>
+      <p>Book in under 60 seconds. No app download required — works right from your browser.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🛡️</div>
+      <h3>Verified Drivers</h3>
+      <p>Every driver is background-checked, licensed, and rated by real passengers.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💰</div>
+      <h3>Transparent Pricing</h3>
+      <p>See your estimated fare before you book. No surge pricing surprises.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🕐</div>
+      <h3>24/7 Available</h3>
+      <p>Round-the-clock service. Book now or schedule for later — we've got you covered.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🚗</div>
+      <h3>Multiple Vehicle Types</h3>
+      <p>Choose from hatchbacks, sedans, and SUVs based on your group size and budget.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📍</div>
+      <h3>Easy Management</h3>
+      <p>Track, modify, or cancel your bookings at any time from the bookings page.</p>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast">
+  <div class="toast-title" id="toastTitle"></div>
+  <div class="toast-msg" id="toastMsg"></div>
+</div>
+
+<script>
+  // Set min datetime to now
+  const dtInput = document.querySelector('input[name="pickupTime"]');
+  const now = new Date();
+  now.setMinutes(now.getMinutes() + 30);
+  dtInput.min = now.toISOString().slice(0, 16);
+  dtInput.value = now.toISOString().slice(0, 16);
+
+  // Fare estimation
+  const RATES = { hatchback: 8, sedan: 12, suv: 18 };
+  const BASE = { hatchback: 25, sedan: 35, suv: 50 };
+  let estimatedKm = 0;
+
+  function estimateFare() {
+    const pickup = document.querySelector('[name="pickupLocation"]').value.trim();
+    const drop = document.querySelector('[name="dropLocation"]').value.trim();
+    const vehicle = document.querySelector('[name="vehicleType"]:checked')?.value || 'sedan';
+
+    if (pickup && drop) {
+      // Generate a plausible distance estimate from string lengths (demo)
+      const km = Math.max(2, Math.min(50, Math.abs(pickup.length - drop.length) * 0.7 + (pickup.length + drop.length) * 0.15));
+      estimatedKm = Math.round(km * 10) / 10;
+      const rate = RATES[vehicle] || 12;
+      const base = BASE[vehicle] || 35;
+      const total = base + km * rate;
+
+      document.getElementById('baseFare').textContent = '$' + base.toFixed(2);
+      document.getElementById('distVal').textContent = estimatedKm + ' km × $' + rate;
+      document.getElementById('totalFare').textContent = '$' + total.toFixed(2);
+      document.getElementById('fareEstimate').classList.add('visible');
+
+      return { estimatedFare: total, distance: estimatedKm };
+    }
+    return {};
+  }
+
+  document.querySelectorAll('[name="pickupLocation"], [name="dropLocation"], [name="vehicleType"]')
+    .forEach(el => el.addEventListener('input', estimateFare));
+  document.querySelectorAll('[name="vehicleType"]')
+    .forEach(el => el.addEventListener('change', estimateFare));
+
+  function showToast(title, msg, type = 'success') {
+    const t = document.getElementById('toast');
+    document.getElementById('toastTitle').textContent = title;
+    document.getElementById('toastMsg').textContent = msg;
+    t.className = 'toast ' + type;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 4000);
+  }
+
+  document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    btn.innerHTML = '<span class="spinner"></span> Booking...';
+    btn.disabled = true;
+
+    const fd = new FormData(e.target);
+    const data = Object.fromEntries(fd.entries());
+    const fare = estimateFare();
+
+    try {
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, ...fare }),
+      });
+
+      if (res.ok) {
+        const booking = await res.json();
+        showToast('Booking Confirmed!', `Booking #${booking.id} — we'll notify your driver shortly.`, 'success');
+        e.target.reset();
+        dtInput.value = new Date(Date.now() + 1800000).toISOString().slice(0, 16);
+        document.getElementById('fareEstimate').classList.remove('visible');
+      } else {
+        const err = await res.json();
+        showToast('Booking Failed', err.error || 'Please check your details and try again.', 'error');
+      }
+    } catch {
+      showToast('Network Error', 'Could not reach the server. Please try again.', 'error');
+    } finally {
+      btn.innerHTML = 'Confirm Booking';
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
