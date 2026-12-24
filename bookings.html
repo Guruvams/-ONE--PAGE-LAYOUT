@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CabServices — Bookings</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black: #0a0a0a;
+      --surface: #111111;
+      --card: #1a1a1a;
+      --border: #2a2a2a;
+      --accent: #f5c518;
+      --accent-dim: rgba(245, 197, 24, 0.12);
+      --text: #f0f0f0;
+      --muted: #888;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--black);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 64px; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0;
+      background: rgba(10,10,10,0.9); backdrop-filter: blur(12px); z-index: 100;
+    }
+
+    .nav-logo { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 700; text-decoration: none; color: var(--text); }
+    .nav-logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 1.5rem; list-style: none; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
+    .nav-links a:hover, .nav-links a.active { color: var(--text); }
+
+    .page {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2.5rem 2rem;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .page-header h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+
+    .filter-bar {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    .filter-btn {
+      padding: 0.4rem 1rem;
+      border-radius: 100px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.825rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+
+    .filter-btn:hover { border-color: var(--accent); color: var(--text); }
+    .filter-btn.active { background: var(--accent); color: var(--black); border-color: var(--accent); font-weight: 600; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 0.625rem 1.25rem; border-radius: var(--radius); border: none;
+      cursor: pointer; font-size: 0.875rem; font-weight: 600; font-family: inherit;
+      transition: all 0.2s; text-decoration: none;
+    }
+
+    .btn-primary { background: var(--accent); color: var(--black); }
+    .btn-primary:hover { background: #e8b800; }
+    .btn-sm { padding: 0.35rem 0.85rem; font-size: 0.8rem; }
+    .btn-danger { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+    .btn-danger:hover { background: rgba(239,68,68,0.25); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    .bookings-table {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      padding: 0.875rem 1.25rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-align: left;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+    td {
+      padding: 1rem 1.25rem;
+      font-size: 0.875rem;
+      vertical-align: middle;
+    }
+
+    .customer-info strong { display: block; font-weight: 600; margin-bottom: 2px; }
+    .customer-info span { color: var(--muted); font-size: 0.8rem; }
+
+    .location-cell .pickup { color: var(--success); font-size: 0.8rem; margin-bottom: 2px; }
+    .location-cell .drop { color: var(--danger); font-size: 0.8rem; }
+    .location-cell strong { font-size: 0.875rem; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-pending { background: rgba(245,158,11,0.15); color: var(--warning); border: 1px solid rgba(245,158,11,0.3); }
+    .badge-confirmed { background: rgba(59,130,246,0.15); color: var(--info); border: 1px solid rgba(59,130,246,0.3); }
+    .badge-in_progress { background: rgba(245,197,24,0.15); color: var(--accent); border: 1px solid rgba(245,197,24,0.3); }
+    .badge-completed { background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid rgba(34,197,94,0.3); }
+    .badge-cancelled { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+
+    .vehicle-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.8rem; color: var(--muted);
+    }
+
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .empty-state {
+      padding: 4rem 2rem;
+      text-align: center;
+    }
+
+    .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state h3 { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .empty-state p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+    .loading {
+      padding: 4rem;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      padding: 1rem;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      transform: scale(0.95);
+      transition: transform 0.2s;
+    }
+
+    .modal-overlay.open .modal { transform: scale(1); }
+
+    .modal h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.5rem; }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 1rem; }
+
+    label {
+      font-size: 0.78rem; font-weight: 500; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+
+    input, select {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text);
+      font-size: 0.95rem; padding: 0.75rem 1rem; outline: none;
+      transition: border-color 0.2s; font-family: inherit; width: 100%;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    select option { background: #222; }
+
+    .modal-actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; justify-content: flex-end; }
+
+    .toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1rem 1.25rem;
+      font-size: 0.9rem; z-index: 300;
+      transform: translateY(120%);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      max-width: 360px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    .toast.show { transform: translateY(0); }
+    .toast.success { border-color: var(--success); }
+    .toast.error { border-color: var(--danger); }
+    .toast-title { font-weight: 600; margin-bottom: 4px; }
+    .toast-msg { color: var(--muted); font-size: 0.825rem; }
+
+    @media (max-width: 768px) {
+      table { display: block; overflow-x: auto; }
+      nav .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-logo"><span>🚕</span> Cab<span>Services</span></a>
+  <ul class="nav-links">
+    <li><a href="/">Book a Ride</a></li>
+    <li><a href="/bookings.html" class="active">My Bookings</a></li>
+    <li><a href="/dashboard.html">Dashboard</a></li>
+    <li><a href="/drivers.html">Drivers</a></li>
+  </ul>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <h1>Bookings</h1>
+    <a href="/" class="btn btn-primary">+ New Booking</a>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" data-status="all">All</button>
+    <button class="filter-btn" data-status="pending">Pending</button>
+    <button class="filter-btn" data-status="confirmed">Confirmed</button>
+    <button class="filter-btn" data-status="in_progress">In Progress</button>
+    <button class="filter-btn" data-status="completed">Completed</button>
+    <button class="filter-btn" data-status="cancelled">Cancelled</button>
+  </div>
+
+  <div class="bookings-table">
+    <div class="loading" id="loading">Loading bookings...</div>
+    <table id="bookingsTable" style="display:none">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Customer</th>
+          <th>Route</th>
+          <th>Pickup Time</th>
+          <th>Vehicle</th>
+          <th>Status</th>
+          <th>Fare</th>
+          <th>Driver</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="bookingRows"></tbody>
+    </table>
+    <div class="empty-state" id="emptyState" style="display:none">
+      <div class="icon">📋</div>
+      <h3>No bookings found</h3>
+      <p>No bookings match the selected filter.</p>
+      <a href="/" class="btn btn-primary">Book a Ride</a>
+    </div>
+  </div>
+</div>
+
+<!-- Update Status Modal -->
+<div class="modal-overlay" id="statusModal">
+  <div class="modal">
+    <h2>Update Booking</h2>
+    <input type="hidden" id="editId" />
+    <div class="form-group">
+      <label>Status</label>
+      <select id="editStatus">
+        <option value="pending">Pending</option>
+        <option value="confirmed">Confirmed</option>
+        <option value="in_progress">In Progress</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <div class="form-group" id="driverGroup">
+      <label>Assign Driver</label>
+      <select id="editDriver">
+        <option value="">— Unassigned —</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Actual Fare ($)</label>
+      <input type="number" step="0.01" id="editFare" placeholder="Leave blank to keep estimated" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUpdate()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <div class="toast-title" id="toastTitle"></div>
+  <div class="toast-msg" id="toastMsg"></div>
+</div>
+
+<script>
+  // Escape user-entered text before inserting it as HTML
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  let allBookings = [];
+  let currentFilter = 'all';
+
+  const VEHICLE_ICONS = { hatchback: '🚗', sedan: '🚕', suv: '🚙' };
+  const STATUS_DOTS = { pending: '🟡', confirmed: '🔵', in_progress: '🟠', completed: '🟢', cancelled: '🔴' };
+
+  function showToast(title, msg, type = 'success') {
+    const t = document.getElementById('toast');
+    document.getElementById('toastTitle').textContent = title;
+    document.getElementById('toastMsg').textContent = msg;
+    t.className = 'toast ' + type;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 4000);
+  }
+
+  function formatDate(d) {
+    return new Date(d).toLocaleString('en-US', {
+      month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  function renderBookings(bookings) {
+    const tbody = document.getElementById('bookingRows');
+    const table = document.getElementById('bookingsTable');
+    const empty = document.getElementById('emptyState');
+    const loading = document.getElementById('loading');
+
+    loading.style.display = 'none';
+
+    if (!bookings.length) {
+      table.style.display = 'none';
+      empty.style.display = 'block';
+      return;
+    }
+
+    empty.style.display = 'none';
+    table.style.display = 'table';
+
+    tbody.innerHTML = bookings.map(b => `
+      <tr>
+        <td><strong>#${b.id}</strong></td>
+        <td class="customer-info">
+          <strong>${esc(b.customerName)}</strong>
+          <span>${esc(b.customerPhone)}</span>
+        </td>
+        <td class="location-cell">
+          <div class="pickup">📍 ${esc(b.pickupLocation)}</div>
+          <div class="drop">🏁 ${esc(b.dropLocation)}</div>
+        </td>
+        <td>${formatDate(b.pickupTime)}</td>
+        <td>
+          <span class="vehicle-badge">${VEHICLE_ICONS[b.vehicleType] || '🚗'} ${esc(b.vehicleType)}</span>
+        </td>
+        <td><span class="badge badge-${esc(b.status)}">${STATUS_DOTS[b.status]} ${esc(b.status.replace('_', ' '))}</span></td>
+        <td>${b.actualFare ? '$' + Number(b.actualFare).toFixed(2) : b.estimatedFare ? '~$' + Number(b.estimatedFare).toFixed(2) : '—'}</td>
+        <td>${b.driverName ? esc(b.driverName) + '<br><small style="color:var(--muted)">' + esc(b.vehicleNumber) + '</small>' : '<span style="color:var(--muted)">Unassigned</span>'}</td>
+        <td class="actions">
+          <button class="btn btn-sm btn-outline" onclick="openModal(${b.id}, '${STATUS_DOTS[b.status] ? b.status : 'pending'}', ${b.driverId || 'null'}, ${b.actualFare || 'null'})">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="cancelBooking(${b.id})">Cancel</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  async function loadBookings() {
+    try {
+      const res = await fetch('/api/bookings');
+      allBookings = await res.json();
+      applyFilter();
+    } catch {
+      document.getElementById('loading').textContent = 'Failed to load bookings.';
+    }
+  }
+
+  function applyFilter() {
+    const filtered = currentFilter === 'all'
+      ? allBookings
+      : allBookings.filter(b => b.status === currentFilter);
+    renderBookings(filtered);
+  }
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.status;
+      applyFilter();
+    });
+  });
+
+  async function openModal(id, status, driverId, actualFare) {
+    document.getElementById('editId').value = id;
+    document.getElementById('editStatus').value = status;
+    document.getElementById('editFare').value = actualFare || '';
+
+    // Load available drivers
+    const sel = document.getElementById('editDriver');
+    try {
+      const res = await fetch('/api/drivers');
+      const drivers = await res.json();
+      sel.innerHTML = '<option value="">— Unassigned —</option>' +
+        drivers.map(d => `<option value="${d.id}" ${d.id === driverId ? 'selected' : ''}>${esc(d.name)} — ${esc(d.vehicleNumber)} (${esc(d.status)})</option>`).join('');
+    } catch {
+      sel.innerHTML = '<option value="">Failed to load drivers</option>';
+    }
+
+    document.getElementById('statusModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('statusModal').classList.remove('open');
+  }
+
+  document.getElementById('statusModal').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('statusModal')) closeModal();
+  });
+
+  async function saveUpdate() {
+    const id = document.getElementById('editId').value;
+    const status = document.getElementById('editStatus').value;
+    const driverId = document.getElementById('editDriver').value;
+    const actualFare = document.getElementById('editFare').value;
+
+    const body = { status };
+    if (driverId) body.driverId = parseInt(driverId);
+    if (actualFare) body.actualFare = parseFloat(actualFare);
+
+    try {
+      const res = await fetch(`/api/bookings/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (res.ok) {
+        closeModal();
+        showToast('Updated', 'Booking status updated successfully.', 'success');
+        loadBookings();
+      } else {
+        showToast('Error', 'Failed to update booking.', 'error');
+      }
+    } catch {
+      showToast('Error', 'Network error.', 'error');
+    }
+  }
+
+  async function cancelBooking(id) {
+    if (!confirm('Cancel this booking?')) return;
+    try {
+      const res = await fetch(`/api/bookings/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'cancelled' }),
+      });
+      if (res.ok) {
+        showToast('Cancelled', 'Booking has been cancelled.', 'success');
+        loadBookings();
+      }
+    } catch {
+      showToast('Error', 'Failed to cancel booking.', 'error');
+    }
+  }
+
+  loadBookings();
+</script>
+</body>
+</html>

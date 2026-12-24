@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CabServices — Drivers</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black: #0a0a0a;
+      --surface: #111111;
+      --card: #1a1a1a;
+      --border: #2a2a2a;
+      --accent: #f5c518;
+      --accent-dim: rgba(245, 197, 24, 0.12);
+      --text: #f0f0f0;
+      --muted: #888;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+      --radius: 12px;
+    }
+
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--black); color: var(--text); min-height: 100vh; }
+
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; height: 64px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: rgba(10,10,10,0.9); backdrop-filter: blur(12px); z-index: 100; }
+    .nav-logo { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 700; text-decoration: none; color: var(--text); }
+    .nav-logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 1.5rem; list-style: none; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
+    .nav-links a:hover, .nav-links a.active { color: var(--text); }
+
+    .page { max-width: 1100px; margin: 0 auto; padding: 2.5rem 2rem; }
+    .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+    .page-header h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0.625rem 1.25rem; border-radius: var(--radius); border: none; cursor: pointer; font-size: 0.875rem; font-weight: 600; font-family: inherit; transition: all 0.2s; text-decoration: none; }
+    .btn-primary { background: var(--accent); color: var(--black); }
+    .btn-primary:hover { background: #e8b800; }
+    .btn-sm { padding: 0.35rem 0.85rem; font-size: 0.8rem; }
+    .btn-danger { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+    .btn-danger:hover { background: rgba(239,68,68,0.25); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-success { background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid rgba(34,197,94,0.3); }
+    .btn-success:hover { background: rgba(34,197,94,0.25); }
+
+    .drivers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .driver-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      transition: border-color 0.2s;
+    }
+
+    .driver-card:hover { border-color: rgba(245,197,24,0.2); }
+
+    .driver-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1rem; }
+    .driver-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--accent-dim); border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+
+    .driver-name { font-size: 1rem; font-weight: 700; margin-bottom: 2px; }
+    .driver-sub { font-size: 0.8rem; color: var(--muted); }
+
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 100px; font-size: 0.75rem; font-weight: 600; }
+    .badge-available { background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid rgba(34,197,94,0.3); }
+    .badge-on_trip { background: rgba(245,197,24,0.15); color: var(--accent); border: 1px solid rgba(245,197,24,0.3); }
+    .badge-offline { background: rgba(136,136,136,0.15); color: var(--muted); border: 1px solid rgba(136,136,136,0.3); }
+
+    .driver-details { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
+    .detail-item label { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 2px; }
+    .detail-item span { font-size: 0.875rem; font-weight: 500; }
+
+    .driver-stats { display: flex; gap: 1rem; padding: 0.75rem; background: var(--surface); border-radius: 10px; margin-bottom: 1rem; }
+    .stat { text-align: center; flex: 1; }
+    .stat .val { font-size: 1.1rem; font-weight: 700; display: block; }
+    .stat .lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+    .driver-actions { display: flex; gap: 0.5rem; }
+
+    .loading { padding: 4rem; text-align: center; color: var(--muted); }
+
+    .empty-state { padding: 4rem 2rem; text-align: center; }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-state h3 { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .empty-state p { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; width: 100%; max-width: 500px; box-shadow: 0 20px 60px rgba(0,0,0,0.5); transform: scale(0.95); transition: transform 0.2s; }
+    .modal-overlay.open .modal { transform: scale(1); }
+    .modal h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.5rem; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 0; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label { font-size: 0.78rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+    input, select { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: 0.95rem; padding: 0.75rem 1rem; outline: none; transition: border-color 0.2s; font-family: inherit; width: 100%; }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+    select option { background: #222; }
+
+    .modal-actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; justify-content: flex-end; }
+
+    .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; font-size: 0.9rem; z-index: 300; transform: translateY(120%); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); max-width: 360px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+    .toast.show { transform: translateY(0); }
+    .toast.success { border-color: var(--success); }
+    .toast.error { border-color: var(--danger); }
+    .toast-title { font-weight: 600; margin-bottom: 4px; }
+    .toast-msg { color: var(--muted); font-size: 0.825rem; }
+
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } nav .nav-links { display: none; } }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-logo"><span>🚕</span> Cab<span>Services</span></a>
+  <ul class="nav-links">
+    <li><a href="/">Book a Ride</a></li>
+    <li><a href="/bookings.html">My Bookings</a></li>
+    <li><a href="/dashboard.html">Dashboard</a></li>
+    <li><a href="/drivers.html" class="active">Drivers</a></li>
+  </ul>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <h1>Drivers</h1>
+    <button class="btn btn-primary" onclick="openAddModal()">+ Add Driver</button>
+  </div>
+
+  <div id="driversContainer">
+    <div class="loading">Loading drivers...</div>
+  </div>
+</div>
+
+<!-- Add/Edit Driver Modal -->
+<div class="modal-overlay" id="driverModal">
+  <div class="modal">
+    <h2 id="modalTitle">Add Driver</h2>
+    <input type="hidden" id="editId" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="dName" placeholder="John Smith" required />
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" id="dPhone" placeholder="+1 234 567 8900" required />
+      </div>
+      <div class="form-group full">
+        <label>Email Address</label>
+        <input type="email" id="dEmail" placeholder="driver@example.com" required />
+      </div>
+      <div class="form-group">
+        <label>Vehicle Type</label>
+        <select id="dVehicleType">
+          <option value="hatchback">Hatchback</option>
+          <option value="sedan">Sedan</option>
+          <option value="suv">SUV</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Vehicle Number</label>
+        <input type="text" id="dVehicleNum" placeholder="ABC-1234" required />
+      </div>
+      <div class="form-group full">
+        <label>Vehicle Model</label>
+        <input type="text" id="dVehicleModel" placeholder="Toyota Camry 2023" required />
+      </div>
+      <div class="form-group" id="statusGroup" style="display:none">
+        <label>Status</label>
+        <select id="dStatus">
+          <option value="available">Available</option>
+          <option value="offline">Offline</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDriver()">Save Driver</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <div class="toast-title" id="toastTitle"></div>
+  <div class="toast-msg" id="toastMsg"></div>
+</div>
+
+<script>
+  // Escape user-entered text before inserting it as HTML
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  let drivers = [];
+
+  function showToast(title, msg, type = 'success') {
+    const t = document.getElementById('toast');
+    document.getElementById('toastTitle').textContent = title;
+    document.getElementById('toastMsg').textContent = msg;
+    t.className = 'toast ' + type;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 4000);
+  }
+
+  function getInitials(name) {
+    return name.split(' ').map(p => p[0]).join('').toUpperCase().slice(0, 2);
+  }
+
+  const VEHICLE_ICONS = { hatchback: '🚗', sedan: '🚕', suv: '🚙' };
+
+  function renderDrivers() {
+    const container = document.getElementById('driversContainer');
+
+    if (!drivers.length) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">🚗</div>
+          <h3>No drivers yet</h3>
+          <p>Add your first driver to get started.</p>
+          <button class="btn btn-primary" onclick="openAddModal()">Add Driver</button>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = `<div class="drivers-grid">${drivers.map(d => `
+      <div class="driver-card">
+        <div class="driver-header">
+          <div style="display:flex;gap:12px;align-items:center">
+            <div class="driver-avatar">${esc(getInitials(d.name))}</div>
+            <div>
+              <div class="driver-name">${esc(d.name)}</div>
+              <div class="driver-sub">${esc(d.phone)}</div>
+            </div>
+          </div>
+          <span class="badge badge-${esc(d.status)}">
+            ${d.status === 'available' ? '🟢' : d.status === 'on_trip' ? '🟡' : '⚫'} ${esc(d.status.replace('_', ' '))}
+          </span>
+        </div>
+
+        <div class="driver-stats">
+          <div class="stat">
+            <span class="val">${d.totalTrips || 0}</span>
+            <span class="lbl">Trips</span>
+          </div>
+          <div class="stat">
+            <span class="val">⭐ ${Number(d.rating || 5).toFixed(1)}</span>
+            <span class="lbl">Rating</span>
+          </div>
+          <div class="stat">
+            <span class="val">${VEHICLE_ICONS[d.vehicleType] || '🚗'}</span>
+            <span class="lbl">${esc(d.vehicleType)}</span>
+          </div>
+        </div>
+
+        <div class="driver-details">
+          <div class="detail-item">
+            <label>Vehicle</label>
+            <span>${esc(d.vehicleModel)}</span>
+          </div>
+          <div class="detail-item">
+            <label>Plate</label>
+            <span>${esc(d.vehicleNumber)}</span>
+          </div>
+          <div class="detail-item">
+            <label>Email</label>
+            <span style="font-size:0.8rem;word-break:break-all">${esc(d.email)}</span>
+          </div>
+          <div class="detail-item">
+            <label>Joined</label>
+            <span>${new Date(d.createdAt).toLocaleDateString('en-US', {month:'short',day:'numeric',year:'numeric'})}</span>
+          </div>
+        </div>
+
+        <div class="driver-actions">
+          <button class="btn btn-sm btn-outline" onclick="openEditModal(${d.id})" style="flex:1">Edit</button>
+          ${d.status === 'offline'
+            ? `<button class="btn btn-sm btn-success" onclick="toggleStatus(${d.id}, 'available')">Set Available</button>`
+            : `<button class="btn btn-sm btn-danger" onclick="toggleStatus(${d.id}, 'offline')">Set Offline</button>`
+          }
+          <button class="btn btn-sm btn-danger" onclick="deleteDriver(${d.id})">Delete</button>
+        </div>
+      </div>
+    `).join('')}</div>`;
+  }
+
+  async function loadDrivers() {
+    try {
+      const res = await fetch('/api/drivers');
+      drivers = await res.json();
+      renderDrivers();
+    } catch {
+      document.getElementById('driversContainer').innerHTML = '<div class="loading">Failed to load drivers.</div>';
+    }
+  }
+
+  function openAddModal() {
+    document.getElementById('editId').value = '';
+    document.getElementById('modalTitle').textContent = 'Add Driver';
+    document.getElementById('dName').value = '';
+    document.getElementById('dPhone').value = '';
+    document.getElementById('dEmail').value = '';
+    document.getElementById('dVehicleType').value = 'sedan';
+    document.getElementById('dVehicleNum').value = '';
+    document.getElementById('dVehicleModel').value = '';
+    document.getElementById('statusGroup').style.display = 'none';
+    document.getElementById('driverModal').classList.add('open');
+  }
+
+  function openEditModal(id) {
+    const d = drivers.find(x => x.id === id);
+    if (!d) return;
+    document.getElementById('editId').value = id;
+    document.getElementById('modalTitle').textContent = 'Edit Driver';
+    document.getElementById('dName').value = d.name;
+    document.getElementById('dPhone').value = d.phone;
+    document.getElementById('dEmail').value = d.email;
+    document.getElementById('dVehicleType').value = d.vehicleType;
+    document.getElementById('dVehicleNum').value = d.vehicleNumber;
+    document.getElementById('dVehicleModel').value = d.vehicleModel;
+    document.getElementById('dStatus').value = d.status === 'on_trip' ? 'available' : d.status;
+    document.getElementById('statusGroup').style.display = 'flex';
+    document.getElementById('driverModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('driverModal').classList.remove('open');
+  }
+
+  document.getElementById('driverModal').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('driverModal')) closeModal();
+  });
+
+  async function saveDriver() {
+    const id = document.getElementById('editId').value;
+    const body = {
+      name: document.getElementById('dName').value.trim(),
+      phone: document.getElementById('dPhone').value.trim(),
+      email: document.getElementById('dEmail').value.trim(),
+      vehicleType: document.getElementById('dVehicleType').value,
+      vehicleNumber: document.getElementById('dVehicleNum').value.trim(),
+      vehicleModel: document.getElementById('dVehicleModel').value.trim(),
+    };
+
+    if (id) body.status = document.getElementById('dStatus').value;
+
+    if (!body.name || !body.phone || !body.email || !body.vehicleNumber || !body.vehicleModel) {
+      showToast('Validation Error', 'Please fill in all required fields.', 'error');
+      return;
+    }
+
+    try {
+      const res = await fetch(id ? `/api/drivers/${id}` : '/api/drivers', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (res.ok) {
+        closeModal();
+        showToast('Success', id ? 'Driver updated successfully.' : 'Driver added successfully.', 'success');
+        loadDrivers();
+      } else {
+        const err = await res.json();
+        showToast('Error', err.error || 'Failed to save driver.', 'error');
+      }
+    } catch {
+      showToast('Error', 'Network error.', 'error');
+    }
+  }
+
+  async function toggleStatus(id, status) {
+    try {
+      const res = await fetch(`/api/drivers/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) {
+        showToast('Updated', `Driver set to ${status}.`, 'success');
+        loadDrivers();
+      }
+    } catch {
+      showToast('Error', 'Failed to update status.', 'error');
+    }
+  }
+
+  async function deleteDriver(id) {
+    if (!confirm('Delete this driver? This cannot be undone.')) return;
+    try {
+      const res = await fetch(`/api/drivers/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        showToast('Deleted', 'Driver removed successfully.', 'success');
+        loadDrivers();
+      } else {
+        showToast('Error', 'Failed to delete driver.', 'error');
+      }
+    } catch {
+      showToast('Error', 'Network error.', 'error');
+    }
+  }
+
+  loadDrivers();
+  // The dashboard's "Add Driver" shortcut links to #add
+  if (location.hash === '#add') openAddModal();
+</script>
+</body>
+</html>
